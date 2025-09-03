@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Customer Churn Prediction</title>
+    <style>
+        :root {
+            /* Light mode colors */
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #0f172a;
+                --bg-secondary: #1e293b;
+                --bg-card: #334155;
+                --text-primary: #f1f5f9;
+                --text-secondary: #94a3b8;
+                --border-color: #475569;
+                --accent-color: #60a5fa;
+                --accent-hover: #3b82f6;
+                --success-color: #34d399;
+                --error-color: #f87171;
+                --warning-color: #fbbf24;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-color), var(--success-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .form-container {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            box-shadow: var(--shadow-lg);
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .form-section {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 1.25rem;
+            background: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .required {
+            color: var(--error-color);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 0.5rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgb(59 130 246 / 0.1);
+        }
+
+        input[type="text"]:invalid,
+        input[type="number"]:invalid,
+        select:invalid {
+            border-color: var(--error-color);
+        }
+
+        input[type="text"]:valid,
+        input[type="number"]:valid,
+        select:valid {
+            border-color: var(--success-color);
+        }
+
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .radio-item,
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 2px solid var(--border-color);
+            background: var(--bg-primary);
+            transition: all 0.2s ease;
+            min-width: 120px;
+        }
+
+        .radio-item:hover,
+        .checkbox-item:hover {
+            border-color: var(--accent-color);
+            background: var(--bg-secondary);
+        }
+
+        .radio-item.selected,
+        .checkbox-item.selected {
+            border-color: var(--accent-color);
+            background: var(--accent-color);
+            color: white;
+        }
+
+        input[type="radio"],
+        input[type="checkbox"] {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        input[type="checkbox"] {
+            border-radius: 0.25rem;
+        }
+
+        input[type="radio"]:checked,
+        input[type="checkbox"]:checked {
+            border-color: var(--accent-color);
+            background: var(--accent-color);
+        }
+
+        input[type="radio"]:checked::after {
+            content: '';
+            width: 0.5rem;
+            height: 0.5rem;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            color: white;
+            font-size: 0.875rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .submit-section {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 0.75rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+            min-width: 200px;
+            position: relative;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .submit-text {
+            display: block;
+        }
+
+        .submit-text.hidden {
+            display: none;
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+
+        .form-group.error input,
+        .form-group.error select {
+            border-color: var(--error-color);
+        }
+
+        .form-group.error .error-message {
+            display: block;
+        }
+
+        /* Results section */
+        .results-container {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            box-shadow: var(--shadow-lg);
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .results-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--accent-color);
+        }
+
+        .results-subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .results-grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .model-result {
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .model-result:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .model-result::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), var(--success-color));
+        }
+
+        .model-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .model-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .model-icon {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .prediction-section {
+            margin: 1rem 0;
+        }
+
+        .prediction-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .prediction {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .prediction.churn {
+            color: var(--error-color);
+        }
+
+        .prediction.no-churn {
+            color: var(--success-color);
+        }
+
+        .prediction-icon {
+            font-size: 1.2rem;
+        }
+
+        .confidence-bar {
+            background: var(--border-color);
+            border-radius: 1rem;
+            height: 8px;
+            margin: 0.5rem 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 1rem;
+            background: linear-gradient(90deg, var(--accent-color), var(--success-color));
+            transition: width 1s ease;
+        }
+
+        .confidence-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .probability-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .probability-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .probability-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error-color);
+            color: var(--error-color);
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .radio-group,
+            .checkbox-group {
+                flex-direction: column;
+            }
+
+            .radio-item,
+            .checkbox-item {
+                min-width: auto;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .submit-btn {
+                width: 100%;
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Customer Churn Prediction</h1>
+            <p>Enter customer details to predict churn probability using multiple ML models</p>
+        </div>
+
+        <!-- Alert Messages -->
+        <div id="alertContainer"></div>
+
+        <form id="predictionForm" class="form-container" novalidate>
+            <div class="form-grid">
+                <!-- Personal Information -->
+                <div class="form-section">
+                    <h3 class="section-title">Personal Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="gender">Gender <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="gender_male" name="gender" value="Male" required>
+                                <label for="gender_male">Male</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="gender_female" name="gender" value="Female" required>
+                                <label for="gender_female">Female</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please select a gender</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="SeniorCitizen">Senior Citizen <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="senior_yes" name="SeniorCitizen" value="1" required>
+                                <label for="senior_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="senior_no" name="SeniorCitizen" value="0" required>
+                                <label for="senior_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify if senior citizen</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Partner">Partner <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="partner_yes" name="Partner" value="Yes" required>
+                                <label for="partner_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="partner_no" name="Partner" value="No" required>
+                                <label for="partner_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify if has partner</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Dependents">Dependents <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="dependents_yes" name="Dependents" value="Yes" required>
+                                <label for="dependents_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="dependents_no" name="Dependents" value="No" required>
+                                <label for="dependents_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify if has dependents</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tenure">Tenure (months) <span class="required">*</span></label>
+                        <input type="number" id="tenure" name="tenure" min="0" max="100" required placeholder="e.g., 12">
+                        <div class="error-message">Please enter tenure in months (0-100)</div>
+                    </div>
+                </div>
+
+                <!-- Phone Services -->
+                <div class="form-section">
+                    <h3 class="section-title">Phone Services</h3>
+                    
+                    <div class="form-group">
+                        <label for="PhoneService">Phone Service <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="phone_yes" name="PhoneService" value="Yes" required>
+                                <label for="phone_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="phone_no" name="PhoneService" value="No" required>
+                                <label for="phone_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify if has phone service</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="MultipleLines">Multiple Lines <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="multiple_yes" name="MultipleLines" value="Yes" required>
+                                <label for="multiple_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="multiple_no" name="MultipleLines" value="No" required>
+                                <label for="multiple_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="multiple_no_phone" name="MultipleLines" value="No phone service" required>
+                                <label for="multiple_no_phone">No phone service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify multiple lines status</div>
+                    </div>
+                </div>
+
+                <!-- Internet Services -->
+                <div class="form-section">
+                    <h3 class="section-title">Internet Services</h3>
+                    
+                    <div class="form-group">
+                        <label for="InternetService">Internet Service <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="internet_dsl" name="InternetService" value="DSL" required>
+                                <label for="internet_dsl">DSL</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="internet_fiber" name="InternetService" value="Fiber optic" required>
+                                <label for="internet_fiber">Fiber optic</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="internet_no" name="InternetService" value="No" required>
+                                <label for="internet_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please select internet service type</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="OnlineSecurity">Online Security <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="security_yes" name="OnlineSecurity" value="Yes" required>
+                                <label for="security_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="security_no" name="OnlineSecurity" value="No" required>
+                                <label for="security_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="security_no_internet" name="OnlineSecurity" value="No internet service" required>
+                                <label for="security_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify online security status</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="OnlineBackup">Online Backup <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="backup_yes" name="OnlineBackup" value="Yes" required>
+                                <label for="backup_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="backup_no" name="OnlineBackup" value="No" required>
+                                <label for="backup_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="backup_no_internet" name="OnlineBackup" value="No internet service" required>
+                                <label for="backup_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify online backup status</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="DeviceProtection">Device Protection <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="device_yes" name="DeviceProtection" value="Yes" required>
+                                <label for="device_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="device_no" name="DeviceProtection" value="No" required>
+                                <label for="device_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="device_no_internet" name="DeviceProtection" value="No internet service" required>
+                                <label for="device_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify device protection status</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="TechSupport">Tech Support <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="tech_yes" name="TechSupport" value="Yes" required>
+                                <label for="tech_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="tech_no" name="TechSupport" value="No" required>
+                                <label for="tech_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="tech_no_internet" name="TechSupport" value="No internet service" required>
+                                <label for="tech_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify tech support status</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="StreamingTV">Streaming TV <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="tv_yes" name="StreamingTV" value="Yes" required>
+                                <label for="tv_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="tv_no" name="StreamingTV" value="No" required>
+                                <label for="tv_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="tv_no_internet" name="StreamingTV" value="No internet service" required>
+                                <label for="tv_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify streaming TV status</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="StreamingMovies">Streaming Movies <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="movies_yes" name="StreamingMovies" value="Yes" required>
+                                <label for="movies_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="movies_no" name="StreamingMovies" value="No" required>
+                                <label for="movies_no">No</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="movies_no_internet" name="StreamingMovies" value="No internet service" required>
+                                <label for="movies_no_internet">No internet service</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify streaming movies status</div>
+                    </div>
+                </div>
+
+                <!-- Billing Information -->
+                <div class="form-section">
+                    <h3 class="section-title">Billing Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="Contract">Contract <span class="required">*</span></label>
+                        <select id="Contract" name="Contract" required>
+                            <option value="">Select contract type</option>
+                            <option value="Month-to-month">Month-to-month</option>
+                            <option value="One year">One year</option>
+                            <option value="Two year">Two year</option>
+                        </select>
+                        <div class="error-message">Please select a contract type</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="PaperlessBilling">Paperless Billing <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input type="radio" id="paperless_yes" name="PaperlessBilling" value="Yes" required>
+                                <label for="paperless_yes">Yes</label>
+                            </div>
+                            <div class="radio-item">
+                                <input type="radio" id="paperless_no" name="PaperlessBilling" value="No" required>
+                                <label for="paperless_no">No</label>
+                            </div>
+                        </div>
+                        <div class="error-message">Please specify paperless billing preference</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="PaymentMethod">Payment Method <span class="required">*</span></label>
+                        <select id="PaymentMethod" name="PaymentMethod" required>
+                            <option value="">Select payment method</option>
+                            <option value="Electronic check">Electronic check</option>
+                            <option value="Mailed check">Mailed check</option>
+                            <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                            <option value="Credit card (automatic)">Credit card (automatic)</option>
+                        </select>
+                        <div class="error-message">Please select a payment method</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="MonthlyCharges">Monthly Charges ($) <span class="required">*</span></label>
+                        <input type="number" id="MonthlyCharges" name="MonthlyCharges" min="0" step="0.01" required placeholder="e.g., 65.50">
+                        <div class="error-message">Please enter monthly charges</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="TotalCharges">Total Charges ($) <span class="required">*</span></label>
+                        <input type="number" id="TotalCharges" name="TotalCharges" min="0" step="0.01" required placeholder="e.g., 1500.00">
+                        <div class="error-message">Please enter total charges</div>
+                    </div>
+                </div>
+
+                <!-- Submit Section -->
+                <div class="submit-section">
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span class="submit-text">🔮 Predict Churn</span>
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <span>Processing...</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Results Section -->
+        <div class="results-container" id="resultsContainer">
+            <div class="results-header">
+                <h2 class="results-title">🎯 Prediction Results</h2>
+                <p class="results-subtitle">Multiple ML models have analyzed the customer data</p>
+            </div>
+            <div class="results-grid" id="resultsGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        // Backend API configuration
+        const API_BASE_URL = 'http://localhost:5000'; // Change this if your backend runs on different port/host
+        
+        // Form validation and interactivity
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('predictionForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = submitBtn.querySelector('.submit-text');
+            const loading = submitBtn.querySelector('.loading');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsGrid = document.getElementById('resultsGrid');
+            const alertContainer = document.getElementById('alertContainer');
+
+            // Model configurations for display
+            const modelConfigs = {
+                'Linear Regression': { icon: 'LR', color: '#3b82f6' },
+                'Logistic Regression': { icon: 'LOG', color: '#10b981' },
+                'Decision Tree': { icon: 'DT', color: '#f59e0b' },
+                'Random Forest': { icon: 'RF', color: '#8b5cf6' },
+                'Support Vector Machine': { icon: 'SVM', color: '#ef4444' }
+            };
+
+            // Radio button styling and interaction
+            document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const name = this.name;
+                    // Clear selection from all radio items in this group
+                    document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+                        r.closest('.radio-item').classList.remove('selected');
+                    });
+                    // Add selection to current item
+                    this.closest('.radio-item').classList.add('selected');
+                    
+                    // Clear error state
+                    const formGroup = this.closest('.form-group');
+                    formGroup.classList.remove('error');
+                });
+            });
+
+            // Real-time validation
+            form.querySelectorAll('input, select').forEach(field => {
+                field.addEventListener('input', function() {
+                    validateField(this);
+                });
+
+                field.addEventListener('blur', function() {
+                    validateField(this);
+                });
+            });
+
+            function validateField(field) {
+                const formGroup = field.closest('.form-group');
+                const isValid = field.checkValidity();
+                
+                if (isValid) {
+                    formGroup.classList.remove('error');
+                } else {
+                    formGroup.classList.add('error');
+                }
+                
+                return isValid;
+            }
+
+            function showAlert(message, type = 'error') {
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type} show`;
+                alert.textContent = message;
+                
+                alertContainer.innerHTML = '';
+                alertContainer.appendChild(alert);
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    alert.classList.remove('show');
+                    setTimeout(() => alert.remove(), 300);
+                }, 5000);
+            }
+
+            // Form submission handler
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Hide previous results and alerts
+                resultsContainer.classList.remove('show');
+                alertContainer.innerHTML = '';
+                
+                // Validate all fields
+                let isValid = true;
+                const invalidFields = [];
+                
+                form.querySelectorAll('input[required], select[required]').forEach(field => {
+                    if (!validateField(field)) {
+                        isValid = false;
+                        const label = field.closest('.form-group').querySelector('label').textContent.replace(' *', '');
+                        invalidFields.push(label);
+                    }
+                });
+
+                if (!isValid) {
+                    showAlert(`Please fill in all required fields: ${invalidFields.join(', ')}`, 'error');
+                    // Scroll to first error
+                    const firstError = form.querySelector('.form-group.error');
+                    if (firstError) {
+                        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return;
+                }
+
+                // Show loading state
+                submitBtn.disabled = true;
+                submitText.classList.add('hidden');
+                loading.classList.add('active');
+
+                try {
+                    // Collect form data
+                    const formData = new FormData(form);
+                    const data = {};
+                    
+                    // Convert FormData to object
+                    for (let [key, value] of formData.entries()) {
+                        data[key] = value;
+                    }
+
+                    console.log('Sending data to backend:', data);
+
+                    // Send to backend API
+                    const response = await fetch(`${API_BASE_URL}/predict`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const results = await response.json();
+                    console.log('Received predictions:', results);
+
+                    displayResults(results);
+                    showAlert('Predictions generated successfully!', 'success');
+
+                } catch (error) {
+                    console.error('Prediction error:', error);
+                    
+                    let errorMessage = 'An error occurred while processing your request.';
+                    
+                    if (error.message.includes('fetch')) {
+                        errorMessage = `Cannot connect to backend server at ${API_BASE_URL}. Please ensure the backend is running.`;
+                    } else if (error.message) {
+                        errorMessage = error.message;
+                    }
+                    
+                    showAlert(errorMessage, 'error');
+                } finally {
+                    // Reset button state
+                    submitBtn.disabled = false;
+                    submitText.classList.remove('hidden');
+                    loading.classList.remove('active');
+                }
+            });
+
+            function displayResults(results) {
+                let html = '';
+                
+                results.forEach((result, index) => {
+                    const config = modelConfigs[result.model] || { icon: 'ML', color: '#6b7280' };
+                    const prediction = result.prediction === 1 ? 'Will Churn' : 'Will Stay';
+                    const predictionClass = result.prediction === 1 ? 'churn' : 'no-churn';
+                    const predictionIcon = result.prediction === 1 ? '⚠️' : '✅';
+                    const confidence = (result.confidence * 100).toFixed(1);
+                    const churnProb = (result.churn_probability * 100).toFixed(1);
+                    
+                    html += `
+                        <div class="model-result" style="animation-delay: ${index * 0.1}s">
+                            <div class="model-header">
+                                <div class="model-name">${result.model}</div>
+                                <div class="model-icon" style="background: ${config.color}">
+                                    ${config.icon}
+                                </div>
+                            </div>
+                            
+                            <div class="prediction-section">
+                                <div class="prediction-label">Prediction</div>
+                                <div class="prediction ${predictionClass}">
+                                    <span class="prediction-icon">${predictionIcon}</span>
+                                    ${prediction}
+                                </div>
+                            </div>
+
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: ${confidence}%"></div>
+                            </div>
+                            <div class="confidence-text">Confidence: ${confidence}%</div>
+
+                            <div class="probability-section">
+                                <div class="probability-label">Churn Probability</div>
+                                <div class="probability-value">${churnProb}%</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultsGrid.innerHTML = html;
+                resultsContainer.classList.add('show');
+                
+                // Smooth scroll to results
+                setTimeout(() => {
+                    resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 200);
+
+                // Animate confidence bars
+                setTimeout(() => {
+                    document.querySelectorAll('.confidence-fill').forEach(fill => {
+                        fill.style.width = fill.style.width;
+                    });
+                }, 500);
+            }
+
+            // Test backend connection on page load
+            async function testBackendConnection() {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/health`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Backend connection successful:', data);
+                    }
+                } catch (error) {
+                    console.warn('Backend not available yet:', error.message);
+                    showAlert(`Backend server not detected at ${API_BASE_URL}. Please start the backend before making predictions.`, 'error');
+                }
+            }
+
+            // Test connection after a short delay
+            setTimeout(testBackendConnection, 1000);
+        });
+    </script>
+</body>
+</html>
